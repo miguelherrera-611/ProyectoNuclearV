@@ -3,6 +3,7 @@ import { useAuth } from '../auth/AuthContext'
 import {
   IconoAuditoria,
   IconoCerrarSesion,
+  IconoChatbot,
   IconoInicio,
   IconoPapelera,
   IconoProductos,
@@ -15,6 +16,7 @@ const ENLACES = [
   { a: '/', texto: 'Inicio', exacto: true, Icono: IconoInicio },
   { a: '/productos', texto: 'Productos', Icono: IconoProductos },
   { a: '/pronostico', texto: 'Pronóstico', Icono: IconoPronostico },
+  { a: '/chatbot', texto: 'Asistente', Icono: IconoChatbot },
 ]
 
 // Enlaces que dependen de un permiso puntual (no del rol): la restricción

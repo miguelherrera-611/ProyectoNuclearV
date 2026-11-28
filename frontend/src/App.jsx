@@ -5,6 +5,7 @@ import AppLayout from './components/AppLayout'
 import ErrorBoundary from './components/ErrorBoundary'
 import Tour from './components/Tour'
 import AuditoriaPage from './pages/AuditoriaPage'
+import ChatbotPage from './pages/ChatbotPage'
 import Dashboard from './pages/Dashboard'
 import LoginPage from './pages/LoginPage'
 import ObservacionesPage from './pages/ObservacionesPage'
@@ -84,6 +85,7 @@ function RutasConLimiteDeError() {
         <Route path="/productos/:id/datos" element={<ObservacionesPage />} />
         <Route path="/pronostico" element={<PronosticoPage />} />
         <Route path="/perfil" element={<PerfilPage />} />
+        <Route path="/chatbot" element={<ChatbotPage />} />
         <Route path="/usuarios" element={<UsuariosPage />} />
         <Route path="/papelera" element={<PapeleraPage />} />
         <Route path="/auditoria" element={<AuditoriaPage />} />

@@ -41,4 +41,13 @@ return [
         'sender_name' => env('BREVO_SENDER_NAME', env('APP_NAME', 'App')),
     ],
 
+    // El nombre exacto del modelo cambia con el tiempo (Google los retira o
+    // renombra) — si el chatbot empieza a fallar con "modelo no encontrado",
+    // lo primero es revisar el nombre que muestra Google AI Studio en ese
+    // momento y actualizar GEMINI_MODEL en el .env, no tocar código.
+    'gemini' => [
+        'api_key' => env('GEMINI_API_KEY'),
+        'model' => env('GEMINI_MODEL', 'gemini-2.5-flash'),
+    ],
+
 ];

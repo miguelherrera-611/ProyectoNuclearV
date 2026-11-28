@@ -180,6 +180,14 @@ export const api = {
       request(`/api/papelera/${tipo}/${id}`, { method: 'DELETE', body: { password }, token }),
   },
 
+  chatbot: {
+    // "historial" es el mismo array que entrega la respuesta anterior — el
+    // backend no guarda sesión de chat, cada mensaje manda toda la
+    // conversación de vuelta (igual de simple que el resto de esta API).
+    mensaje: (token, mensaje, historial) =>
+      request('/api/chatbot/mensaje', { method: 'POST', body: { mensaje, historial }, token }),
+  },
+
   auditoria: {
     // crudo: true porque esto viene paginado por el servidor (puede crecer
     // mucho con el tiempo, a diferencia de Productos/Usuarios/Observaciones
