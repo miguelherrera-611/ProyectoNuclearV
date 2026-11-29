@@ -56,7 +56,7 @@ export default function ChatbotPage() {
   }
 
   return (
-    <div className="flex h-[calc(100vh-10rem)] flex-col">
+    <div className="flex h-[70vh] min-h-[24rem] flex-col sm:h-[75vh]" data-tour="chatbot-caja">
       <Titulo subtitulo="Pregúntale por el histórico de un producto, o pídele que capture un dato por ti.">
         Asistente
       </Titulo>

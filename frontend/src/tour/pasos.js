@@ -59,7 +59,14 @@ export const PASOS = [
     selectores: ['[data-tour="productos-tabla-desktop"]', '[data-tour="productos-tabla-movil"]'],
     titulo: 'Histórico y eliminar',
     descripcion:
-      '"Ver datos" abre el histórico mensual de ese producto: ahí se captura o corrige la cantidad mes a mes, y desde ahí mismo se puede lanzar un pronóstico con esos datos. "Eliminar" no borra nada de inmediato: el producto pasa a la Papelera, recuperable hasta por 30 días.',
+      '"Ver datos" abre el histórico mensual de ese producto: ahí se captura o corrige la cantidad mes a mes, y desde ahí mismo se puede lanzar un pronóstico con esos datos. Si son muchos meses, en esa misma página hay una opción para descargar una plantilla de Excel ya rellenada con lo que tengas cargado, agregar ahí las filas nuevas y volver a subir el archivo para importar todo de una sola vez. "Eliminar" no borra nada de inmediato: el producto pasa a la Papelera, recuperable hasta por 30 días.',
+  },
+  {
+    ruta: '/chatbot',
+    selectores: ['[data-tour="chatbot-caja"]'],
+    titulo: 'Asistente con IA',
+    descripcion:
+      'Pregúntale por el histórico de un producto o pídele en texto libre que guarde o corrija un dato ("guarda 500 unidades en enero 2026 para el producto X") — usa los mismos permisos y queda auditado igual que si lo capturaras desde el formulario normal.',
   },
   {
     ruta: '/pronostico',
