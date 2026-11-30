@@ -20,6 +20,19 @@ class PapeleraController
         'usuarios' => User::class,
     ];
 
+    // "papelera.restaurar"/"papelera.eliminar_permanente" son genéricos (la
+    // misma pantalla sirve para los 3 tipos), pero cada tipo tiene su propio
+    // permiso de por sí más específico — alguien con papelera.restaurar pero
+    // sin usuarios.eliminar no debería poder reactivar una cuenta de usuario
+    // solo porque también puede recuperar productos. Se exige el mismo
+    // permiso que ya hacía falta para borrar ese tipo en primer lugar: quien
+    // puede borrarlo, puede deshacer ese borrado (o hacerlo definitivo).
+    private const PERMISO_POR_TIPO = [
+        'productos' => 'productos.eliminar',
+        'observaciones' => 'observaciones.eliminar',
+        'usuarios' => 'usuarios.eliminar',
+    ];
+
     public const DIAS_PARA_PURGAR = 30;
 
     public function index(): JsonResponse
@@ -49,6 +62,8 @@ class PapeleraController
     // demás controladores (ver ProductoController::destroy()).
     public function restaurar(Request $request, string $tipo, int $id): JsonResponse
     {
+        $this->exigirPermisoDelTipo($request, $tipo);
+
         $registro = $this->buscarEnPapelera($tipo, $id);
 
         $registro->update(['actor_id' => $request->user()->id]);
@@ -62,6 +77,8 @@ class PapeleraController
     // sí no tiene papelera detrás, no hay vuelta atrás.
     public function eliminarPermanente(Request $request, string $tipo, int $id): JsonResponse
     {
+        $this->exigirPermisoDelTipo($request, $tipo);
+
         $request->validate(['password' => ['required', 'string']]);
 
         if (! Hash::check($request->string('password'), $request->user()->password)) {
@@ -91,6 +108,18 @@ class PapeleraController
         abort_if($clase === null, 404, 'Tipo de papelera desconocido.');
 
         return $clase::onlyTrashed()->findOrFail($id);
+    }
+
+    private function exigirPermisoDelTipo(Request $request, string $tipo): void
+    {
+        $permiso = self::PERMISO_POR_TIPO[$tipo] ?? null;
+        abort_if($permiso === null, 404, 'Tipo de papelera desconocido.');
+
+        abort_if(
+            ! $request->user()->tienePermiso($permiso),
+            403,
+            'Esta cuenta no tiene permiso para hacer esto con este tipo de elemento.',
+        );
     }
 
     private static function entidadDe(string $tipo): string

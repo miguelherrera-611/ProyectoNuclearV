@@ -122,4 +122,80 @@ class PapeleraTest extends TestCase
 
         $this->withToken($token)->getJson('/api/papelera')->assertForbidden();
     }
+
+    // "papelera.restaurar"/"papelera.eliminar_permanente" son genéricos (una
+    // sola pantalla para los 3 tipos) — pero no deberían bastar por sí solos
+    // para restaurar o purgar un USUARIO si esa cuenta no tiene además
+    // usuarios.eliminar. Sin este control, cualquiera con el permiso
+    // genérico de papelera podría reactivar (o purgar) cuentas ajenas.
+    private function usuarioConPermisos(array $permisos): User
+    {
+        return User::factory()->create(['role' => User::ROLE_GERENTE, 'permisos' => $permisos]);
+    }
+
+    #[Test]
+    public function restaurar_un_usuario_exige_el_permiso_de_usuarios_no_solo_el_de_papelera(): void
+    {
+        $gerente = $this->usuarioConPermisos(['papelera.ver', 'papelera.restaurar']);
+        $usuarioEliminado = User::factory()->create();
+        $usuarioEliminado->delete();
+
+        $this->withToken($gerente->createToken('test')->plainTextToken)
+            ->postJson("/api/papelera/usuarios/{$usuarioEliminado->id}/restaurar")
+            ->assertForbidden();
+
+        $this->assertSoftDeleted('users', ['id' => $usuarioEliminado->id]);
+    }
+
+    #[Test]
+    public function restaurar_un_usuario_funciona_si_ademas_tiene_usuarios_eliminar(): void
+    {
+        $gerente = $this->usuarioConPermisos(['papelera.ver', 'papelera.restaurar', 'usuarios.eliminar']);
+        $usuarioEliminado = User::factory()->create();
+        $usuarioEliminado->delete();
+
+        $this->withToken($gerente->createToken('test')->plainTextToken)
+            ->postJson("/api/papelera/usuarios/{$usuarioEliminado->id}/restaurar")
+            ->assertOk();
+
+        $this->assertDatabaseHas('users', ['id' => $usuarioEliminado->id, 'deleted_at' => null]);
+    }
+
+    #[Test]
+    public function eliminar_permanente_un_usuario_exige_el_permiso_de_usuarios_no_solo_el_de_papelera(): void
+    {
+        $gerente = $this->usuarioConPermisos(['papelera.ver', 'papelera.eliminar_permanente']);
+        $usuarioEliminado = User::factory()->create();
+        $usuarioEliminado->delete();
+
+        $this->withToken($gerente->createToken('test')->plainTextToken)
+            ->deleteJson("/api/papelera/usuarios/{$usuarioEliminado->id}", ['password' => 'password'])
+            ->assertForbidden();
+
+        $this->assertSoftDeleted('users', ['id' => $usuarioEliminado->id]);
+    }
+
+    #[Test]
+    public function restaurar_un_producto_exige_productos_eliminar_no_solo_papelera_restaurar(): void
+    {
+        $gerente = $this->usuarioConPermisos(['papelera.ver', 'papelera.restaurar']);
+        $producto = Producto::factory()->create();
+        $producto->delete();
+
+        $this->withToken($gerente->createToken('test')->plainTextToken)
+            ->postJson("/api/papelera/productos/{$producto->id}/restaurar")
+            ->assertForbidden();
+    }
+
+    #[Test]
+    public function restaurar_una_observacion_exige_observaciones_eliminar_no_solo_papelera_restaurar(): void
+    {
+        $gerente = $this->usuarioConPermisos(['papelera.ver', 'papelera.restaurar']);
+        $observacion = Observacion::create(['producto_id' => Producto::factory()->create()->id, 'periodo' => '2024-01-01', 'cantidad' => 10]);
+        $observacion->delete();
+
+        $this->withToken($gerente->createToken('test')->plainTextToken)
+            ->postJson("/api/papelera/observaciones/{$observacion->id}/restaurar")
+            ->assertForbidden();
+    }
 }
