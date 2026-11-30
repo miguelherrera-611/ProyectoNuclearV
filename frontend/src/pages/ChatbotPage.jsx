@@ -240,6 +240,42 @@ export default function ChatbotPage() {
         </div>
       </div>
 
+      <Tarjeta className="p-4 sm:p-6">
+        <details>
+          <summary className="cursor-pointer font-display text-sm font-bold text-texto">
+            ¿Qué puede hacer el agente?
+          </summary>
+          <div className="mt-4 grid gap-6 sm:grid-cols-2">
+            <div>
+              <p className="text-sm font-bold text-texto-sec">Responder y consultar — cualquiera puede pedirlo</p>
+              <ul className="mt-2 list-disc space-y-1.5 pl-5 text-sm text-texto">
+                <li>Buscar productos del catálogo.</li>
+                <li>Ver el histórico mensual ya capturado de un producto.</li>
+                <li>
+                  Calcular el pronóstico de un producto con el método que le pidas (promedio móvil simple o
+                  ponderado, suavizamiento exponencial con o sin tendencia, regresión lineal, estacional
+                  multiplicativo) — no guarda nada, es solo para consultar.
+                </li>
+                <li>Darte un resumen de todos los productos: qué método les sirve mejor y si están en meta o hay que revisarlos.</li>
+                <li>Decirte quién hizo qué cambio y cuándo (si tu cuenta puede ver la auditoría).</li>
+                <li>Mostrarte qué hay en la papelera (si tu cuenta puede verla).</li>
+              </ul>
+            </div>
+            <div>
+              <p className="text-sm font-bold text-texto-sec">Hacer cambios — solo si tu cuenta tiene el permiso</p>
+              <ul className="mt-2 list-disc space-y-1.5 pl-5 text-sm text-texto">
+                <li>Guardar o corregir la demanda (unidades vendidas) de un mes puntual de un producto.</li>
+                <li>Restaurar un producto o un usuario eliminado desde la papelera.</li>
+              </ul>
+              <p className="mt-3 text-xs text-texto-sec">
+                Cualquier cambio que haga el agente queda auditado igual que si lo hicieras desde el formulario
+                normal, y respeta exactamente los mismos permisos de tu cuenta.
+              </p>
+            </div>
+          </div>
+        </details>
+      </Tarjeta>
+
       {conversacionAEliminar && (
         <ConfirmacionEliminar
           titulo="¿Eliminar esta conversación?"

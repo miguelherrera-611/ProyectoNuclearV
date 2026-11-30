@@ -27,7 +27,9 @@ class PapeleraController
     // solo porque también puede recuperar productos. Se exige el mismo
     // permiso que ya hacía falta para borrar ese tipo en primer lugar: quien
     // puede borrarlo, puede deshacer ese borrado (o hacerlo definitivo).
-    private const PERMISO_POR_TIPO = [
+    // Público: Modules\Chatbot\Herramientas también lo necesita para saber
+    // qué permiso de por sí exigir cuando restaura algo desde el chat.
+    public const PERMISO_POR_TIPO = [
         'productos' => 'productos.eliminar',
         'observaciones' => 'observaciones.eliminar',
         'usuarios' => 'usuarios.eliminar',
@@ -36,6 +38,13 @@ class PapeleraController
     public const DIAS_PARA_PURGAR = 30;
 
     public function index(): JsonResponse
+    {
+        return response()->json(['data' => $this->obtenerItems()]);
+    }
+
+    // Separado de index() para que Herramientas::verPapelera (el chatbot)
+    // pueda reusar exactamente la misma lista sin pasar por una petición HTTP.
+    public function obtenerItems(): array
     {
         $items = [];
 
@@ -53,7 +62,7 @@ class PapeleraController
 
         usort($items, fn ($a, $b) => $b['eliminado_en']->timestamp <=> $a['eliminado_en']->timestamp);
 
-        return response()->json(['data' => $items]);
+        return $items;
     }
 
     // "restaurar" lo audita el trigger de la tabla correspondiente (ver
@@ -64,12 +73,21 @@ class PapeleraController
     {
         $this->exigirPermisoDelTipo($request, $tipo);
 
-        $registro = $this->buscarEnPapelera($tipo, $id);
-
-        $registro->update(['actor_id' => $request->user()->id]);
-        $registro->restore();
+        $this->restaurarRegistro($request->user()->id, $tipo, $id);
 
         return response()->json(['data' => ['tipo' => $tipo, 'id' => $id]]);
+    }
+
+    // Separado de restaurar() para que Herramientas::restaurarDePapelera (el
+    // chatbot) pueda restaurar sin pasar por una petición HTTP — igual exige
+    // que quien llame ya haya revisado el permiso antes (ver
+    // exigirPermisoDelTipo()), este método no vuelve a revisarlo.
+    public function restaurarRegistro(int $actorId, string $tipo, int $id): void
+    {
+        $registro = $this->buscarEnPapelera($tipo, $id);
+
+        $registro->update(['actor_id' => $actorId]);
+        $registro->restore();
     }
 
     // Pide la contraseña de quien está haciendo la acción (no la del
