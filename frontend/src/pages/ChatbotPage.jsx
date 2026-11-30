@@ -1,8 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { api } from '../api'
 import { useAuth } from '../auth/AuthContext'
+import BarraFiltros from '../components/BarraFiltros'
 import ConfirmacionEliminar from '../components/ConfirmacionEliminar'
+import Paginador from '../components/Paginador'
 import { Aviso, BarraCarga, Boton, Entrada, Selector, Tarjeta, Titulo } from '../components/ui'
+import { usePaginacion } from '../components/usePaginacion'
 import { formatearFechaLarga } from '../format'
 
 // "historial" guarda el mismo array de mensajes que entiende Groq (formato
@@ -25,6 +28,15 @@ export default function ChatbotPage() {
   const [conversacionId, setConversacionId] = useState(null)
   const [cargandoConversacion, setCargandoConversacion] = useState(false)
   const [conversacionAEliminar, setConversacionAEliminar] = useState(null)
+
+  const [busquedaConversaciones, setBusquedaConversaciones] = useState('')
+  const terminoConversaciones = busquedaConversaciones.trim().toLowerCase()
+  const conversacionesFiltradas = terminoConversaciones
+    ? conversaciones.filter((c) => c.titulo.toLowerCase().includes(terminoConversaciones))
+    : conversaciones
+  // Solo para la lista de escritorio — el selector de celular ya muestra
+  // todo lo filtrado de una vez, un <select> no se pagina.
+  const pagConversaciones = usePaginacion(conversacionesFiltradas.length, 8, busquedaConversaciones)
 
   const [historial, setHistorial] = useState([])
   const [mensaje, setMensaje] = useState('')
@@ -127,11 +139,23 @@ export default function ChatbotPage() {
               Nueva
             </Boton>
           </div>
+          {conversaciones.length > 0 && (
+            <div className="border-b border-borde p-2">
+              <BarraFiltros
+                busqueda={busquedaConversaciones}
+                onBusqueda={setBusquedaConversaciones}
+                placeholderBusqueda="Buscar conversación…"
+              />
+            </div>
+          )}
           <ul className="flex-1 overflow-y-auto">
             {conversaciones.length === 0 && (
               <li className="p-3 text-xs text-texto-sec">Todavía no hay conversaciones guardadas.</li>
             )}
-            {conversaciones.map((c) => (
+            {conversaciones.length > 0 && conversacionesFiltradas.length === 0 && (
+              <li className="p-3 text-xs text-texto-sec">Ninguna coincide con "{busquedaConversaciones}".</li>
+            )}
+            {pagConversaciones.slice(conversacionesFiltradas).map((c) => (
               <li key={c.id} className="border-b border-borde last:border-b-0">
                 <div
                   className={`flex items-center gap-1 px-1 ${c.id === conversacionId ? 'bg-fondo' : ''}`}
@@ -157,32 +181,42 @@ export default function ChatbotPage() {
               </li>
             ))}
           </ul>
+          <Paginador {...pagConversaciones} onCambiar={pagConversaciones.setPagina} />
         </Tarjeta>
 
         <div className="flex min-w-0 flex-1 flex-col gap-3">
-          {/* Celular: selector en vez de la lista de al lado. */}
-          <div className="flex gap-2 md:hidden">
-            <Selector
-              value={conversacionId ?? ''}
-              onChange={(e) => (e.target.value ? seleccionarConversacion(Number(e.target.value)) : nuevaConversacion())}
-              className="flex-1"
-              aria-label="Conversación"
-            >
-              <option value="">Nueva conversación</option>
-              {conversaciones.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.titulo}
-                </option>
-              ))}
-            </Selector>
-            {conversacionId !== null && (
-              <Boton
-                variante="secundario"
-                onClick={() => setConversacionAEliminar(conversaciones.find((c) => c.id === conversacionId))}
-              >
-                Eliminar
-              </Boton>
+          {/* Celular: buscador + selector en vez de la lista de al lado. */}
+          <div className="flex flex-col gap-2 md:hidden">
+            {conversaciones.length > 0 && (
+              <BarraFiltros
+                busqueda={busquedaConversaciones}
+                onBusqueda={setBusquedaConversaciones}
+                placeholderBusqueda="Buscar conversación…"
+              />
             )}
+            <div className="flex gap-2">
+              <Selector
+                value={conversacionId ?? ''}
+                onChange={(e) => (e.target.value ? seleccionarConversacion(Number(e.target.value)) : nuevaConversacion())}
+                className="flex-1"
+                aria-label="Conversación"
+              >
+                <option value="">Nueva conversación</option>
+                {conversacionesFiltradas.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.titulo}
+                  </option>
+                ))}
+              </Selector>
+              {conversacionId !== null && (
+                <Boton
+                  variante="secundario"
+                  onClick={() => setConversacionAEliminar(conversaciones.find((c) => c.id === conversacionId))}
+                >
+                  Eliminar
+                </Boton>
+              )}
+            </div>
           </div>
 
           <div
