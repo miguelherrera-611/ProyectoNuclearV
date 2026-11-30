@@ -38,11 +38,21 @@ class ObservacionController
         // whereDate() sí compara por fecha sin importar la hora guardada.
         $periodo = Carbon::parse($data['periodo'])->toDateString();
 
-        $observacion = Observacion::where('producto_id', $data['producto_id'])
+        // withTrashed(): si ese mes ya existió y lo eliminaron (está en la
+        // papelera), la restricción única de la base de datos sigue viva —
+        // sin esto, Eloquent no encuentra la fila (el scope normal excluye
+        // lo eliminado) e intenta crear una nueva, y la base de datos
+        // rechaza el duplicado con un error 500 en vez de uno entendible.
+        $observacion = Observacion::withTrashed()
+            ->where('producto_id', $data['producto_id'])
             ->whereDate('periodo', $periodo)
             ->first();
 
         if ($observacion) {
+            // No-op si no estaba eliminada — vuelve a aparecer si sí lo
+            // estaba, como dos acciones reales y distintas en la auditoría
+            // (restaurar, y luego corregir si el valor cambió).
+            $observacion->restore();
             $observacion->update(['cantidad' => $data['cantidad'], 'actor_id' => $request->user()->id]);
         } else {
             $observacion = Observacion::create([

@@ -5,6 +5,7 @@ namespace Tests\Feature\Pronosticos;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Modules\Auth\User;
 use Modules\Productos\Producto;
+use Modules\Pronosticos\Observacion;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
@@ -57,6 +58,46 @@ class ObservacionAuthorizationTest extends TestCase
 
         $this->assertDatabaseCount('observaciones', 1);
         $this->assertDatabaseHas('observaciones', ['producto_id' => $producto->id, 'cantidad' => 75]);
+    }
+
+    // Bug real reportado en producción: si ese mes ya existió y lo
+    // eliminaron (quedó en la papelera), la restricción única de la base de
+    // datos seguía viva aunque Eloquent ya no lo veía — al volver a
+    // capturarlo, en vez de corregirlo, intentaba crear un duplicado y
+    // tronaba con un 500 en vez de guardar el dato.
+    #[Test]
+    public function recapturar_un_mes_que_estaba_en_la_papelera_lo_restaura_en_vez_de_tronar(): void
+    {
+        $admin = User::factory()->create(['role' => User::ROLE_ADMINISTRADOR]);
+        $producto = Producto::factory()->create();
+        $token = $admin->createToken('test')->plainTextToken;
+
+        $this->withHeader('Authorization', "Bearer {$token}")
+            ->postJson('/api/observaciones', [
+                'producto_id' => $producto->id,
+                'periodo' => '2024-01-01',
+                'cantidad' => 50,
+            ])
+            ->assertStatus(201);
+
+        $observacion = Observacion::where('producto_id', $producto->id)->first();
+        $observacion->delete();
+        $this->assertSoftDeleted('observaciones', ['id' => $observacion->id]);
+
+        $this->withHeader('Authorization', "Bearer {$token}")
+            ->postJson('/api/observaciones', [
+                'producto_id' => $producto->id,
+                'periodo' => '2024-01-01',
+                'cantidad' => 80,
+            ])
+            ->assertStatus(201);
+
+        $this->assertDatabaseCount('observaciones', 1);
+        $this->assertDatabaseHas('observaciones', [
+            'id' => $observacion->id,
+            'cantidad' => 80,
+            'deleted_at' => null,
+        ]);
     }
 
     #[Test]

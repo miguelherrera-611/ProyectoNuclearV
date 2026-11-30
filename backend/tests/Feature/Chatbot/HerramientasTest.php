@@ -222,4 +222,31 @@ class HerramientasTest extends TestCase
 
         $this->assertArrayHasKey('error', $resultado);
     }
+
+    // Bug real reportado por el cliente: "Server Error" al pedirle al
+    // agente que guardara datos de un mes que ya existió y estaba en la
+    // papelera — mismo caso que ObservacionAuthorizationTest, ahora por
+    // guardar_observacion.
+    #[Test]
+    public function guardar_observacion_restaura_un_mes_que_estaba_en_la_papelera(): void
+    {
+        $usuario = $this->usuarioConPermisos(['observaciones.capturar']);
+        $producto = Producto::factory()->create();
+        $observacion = Observacion::create(['producto_id' => $producto->id, 'periodo' => '2026-12-01', 'cantidad' => 999]);
+        $observacion->delete();
+
+        $resultado = Herramientas::ejecutar($usuario, 'guardar_observacion', [
+            'producto' => $producto->codigo,
+            'periodo' => '2026-12',
+            'cantidad' => 277,
+        ]);
+
+        $this->assertTrue($resultado['ok'] ?? false);
+        $this->assertDatabaseHas('observaciones', [
+            'id' => $observacion->id,
+            'cantidad' => 277,
+            'deleted_at' => null,
+        ]);
+        $this->assertDatabaseCount('observaciones', 1);
+    }
 }

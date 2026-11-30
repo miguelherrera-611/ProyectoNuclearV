@@ -157,9 +157,17 @@ class ImportacionObservacionesController
         DB::transaction(function () use ($filasValidas, $producto, $actorId, &$creados, &$corregidos) {
             foreach ($filasValidas as $f) {
                 $periodo = sprintf('%04d-%02d-01', $f['anio'], $f['mes']);
-                $observacion = Observacion::where('producto_id', $producto->id)->whereDate('periodo', $periodo)->first();
+                // withTrashed(): mismo motivo que ObservacionController::store()
+                // — si ese mes ya existió y está en la papelera, la restricción
+                // única de la base de datos sigue viva aunque Eloquent ya no lo
+                // vea; sin esto, se intenta crear un duplicado y truena 500.
+                $observacion = Observacion::withTrashed()
+                    ->where('producto_id', $producto->id)
+                    ->whereDate('periodo', $periodo)
+                    ->first();
 
                 if ($observacion) {
+                    $observacion->restore();
                     $observacion->update(['cantidad' => $f['cantidad'], 'actor_id' => $actorId]);
                     $corregidos++;
                 } else {

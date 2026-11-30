@@ -54,12 +54,15 @@ class ObservacionesSeeder extends Seeder
             foreach ($historico['unidades'] as $i => $cantidad) {
                 $periodo = Carbon::parse(self::PRIMER_PERIODO)->addMonthsNoOverflow($i)->toDateString();
 
-                // whereDate() y no updateOrCreate(): ver ObservacionController::store.
-                $observacion = Observacion::where('producto_id', $producto->id)
+                // whereDate() y no updateOrCreate(), withTrashed(): ver
+                // ObservacionController::store.
+                $observacion = Observacion::withTrashed()
+                    ->where('producto_id', $producto->id)
                     ->whereDate('periodo', $periodo)
                     ->first();
 
                 if ($observacion) {
+                    $observacion->restore();
                     $observacion->update(['cantidad' => $cantidad]);
                 } else {
                     Observacion::create([

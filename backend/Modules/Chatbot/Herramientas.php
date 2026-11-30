@@ -276,9 +276,18 @@ class Herramientas
         $periodo = "{$periodoCrudo}-01";
         $cantidad = (int) $cantidadCruda;
 
-        $observacion = Observacion::where('producto_id', $producto->id)->whereDate('periodo', $periodo)->first();
+        // withTrashed(): mismo motivo que ObservacionController::store() —
+        // si ese mes ya existió y está en la papelera, la restricción única
+        // de la base de datos sigue viva aunque Eloquent ya no lo vea; sin
+        // esto, se intenta crear un duplicado y el chatbot responde con un
+        // error de servidor en vez de guardar el dato.
+        $observacion = Observacion::withTrashed()
+            ->where('producto_id', $producto->id)
+            ->whereDate('periodo', $periodo)
+            ->first();
 
         if ($observacion) {
+            $observacion->restore();
             $observacion->update(['cantidad' => $cantidad, 'actor_id' => $usuario->id]);
             $verbo = 'corrigió';
         } else {

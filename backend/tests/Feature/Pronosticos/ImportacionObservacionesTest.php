@@ -100,6 +100,30 @@ class ImportacionObservacionesTest extends TestCase
         $this->assertDatabaseCount('observaciones', 1);
     }
 
+    // Mismo bug real que ObservacionAuthorizationTest — un mes eliminado
+    // (en la papelera) seguía chocando con la restricción única al volver a
+    // importarlo, tronando con un 500 en vez de restaurarlo y corregirlo.
+    public function test_importar_un_mes_que_estaba_en_la_papelera_lo_restaura(): void
+    {
+        $token = $this->tokenDe(User::ROLE_ADMINISTRADOR);
+        $producto = Producto::factory()->create();
+        $observacion = Observacion::create(['producto_id' => $producto->id, 'periodo' => '2026-01-01', 'cantidad' => 999]);
+        $observacion->delete();
+
+        $archivo = $this->construirExcel([[2026, 1, 1500]]);
+
+        $response = $this->withToken($token)
+            ->post("/api/productos/{$producto->id}/observaciones/importar", ['archivo' => $archivo]);
+
+        $response->assertOk()->assertJsonPath('data.corregidos', 1);
+        $this->assertDatabaseHas('observaciones', [
+            'id' => $observacion->id,
+            'cantidad' => 1500,
+            'deleted_at' => null,
+        ]);
+        $this->assertDatabaseCount('observaciones', 1);
+    }
+
     public function test_no_importa_nada_si_una_fila_tiene_un_mes_invalido(): void
     {
         $token = $this->tokenDe(User::ROLE_ADMINISTRADOR);
