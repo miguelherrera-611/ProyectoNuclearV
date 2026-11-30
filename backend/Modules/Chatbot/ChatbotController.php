@@ -3,6 +3,7 @@
 namespace Modules\Chatbot;
 
 use Illuminate\Http\Request;
+use Modules\Auth\User;
 
 class ChatbotController
 {
@@ -17,15 +18,26 @@ class ChatbotController
     {
         $data = $request->validate([
             'mensaje' => ['required', 'string', 'max:2000'],
-            // El frontend manda de vuelta los mensajes completos que le
-            // entregamos la vez anterior — no hay sesión de chat guardada en
-            // el servidor, cada petición trae toda la conversación. No
-            // incluye el mensaje "system" (se agrega de nuevo en cada
-            // petición, no hace falta guardarlo ni mandarlo de vuelta).
-            'historial' => ['sometimes', 'array'],
+            // Si viene, la conversación se carga de la base de datos (tiene
+            // que ser del usuario que hace la petición) y se actualiza al
+            // final; si no viene, se crea una nueva.
+            'conversacion_id' => ['nullable', 'integer', 'exists:conversaciones_chat,id'],
         ]);
 
-        $historial = $data['historial'] ?? [];
+        $usuario = $request->user();
+        $conversacion = null;
+        $historial = [];
+
+        if (! empty($data['conversacion_id'])) {
+            $conversacion = Conversacion::where('user_id', $usuario->id)->find($data['conversacion_id']);
+
+            if (! $conversacion) {
+                return response()->json(['message' => 'La conversación no existe.'], 404);
+            }
+
+            $historial = $conversacion->historial;
+        }
+
         $historial[] = ['role' => 'user', 'content' => $data['mensaje']];
 
         for ($paso = 0; $paso < self::MAX_PASOS; $paso++) {
@@ -51,8 +63,11 @@ class ChatbotController
             $llamadas = $turnoModelo['tool_calls'] ?? [];
 
             if (empty($llamadas)) {
+                $conversacion = $this->guardar($conversacion, $usuario, $historial);
+
                 return response()->json(['data' => [
                     'respuesta' => $turnoModelo['content'] ?? 'No tengo una respuesta para eso.',
+                    'conversacion_id' => $conversacion->id,
                     'historial' => $historial,
                 ]]);
             }
@@ -61,7 +76,7 @@ class ChatbotController
             // cada tool_call, aunque hayan venido varias en el mismo turno.
             foreach ($llamadas as $llamada) {
                 $argumentos = json_decode($llamada['function']['arguments'] ?? '{}', true) ?? [];
-                $resultado = Herramientas::ejecutar($request->user(), $llamada['function']['name'], $argumentos);
+                $resultado = Herramientas::ejecutar($usuario, $llamada['function']['name'], $argumentos);
 
                 $historial[] = [
                     'role' => 'tool',
@@ -72,5 +87,27 @@ class ChatbotController
         }
 
         return response()->json(['message' => 'El asistente no pudo terminar la solicitud (demasiados pasos).'], 500);
+    }
+
+    private function guardar(?Conversacion $conversacion, User $usuario, array $historial): Conversacion
+    {
+        if ($conversacion) {
+            $conversacion->update(['historial' => $historial]);
+
+            return $conversacion;
+        }
+
+        return Conversacion::create([
+            'user_id' => $usuario->id,
+            'titulo' => $this->tituloDesde($historial[0]['content'] ?? ''),
+            'historial' => $historial,
+        ]);
+    }
+
+    private function tituloDesde(string $primerMensaje): string
+    {
+        $titulo = trim($primerMensaje);
+
+        return $titulo === '' ? 'Conversación' : mb_strimwidth($titulo, 0, 60, '…');
     }
 }

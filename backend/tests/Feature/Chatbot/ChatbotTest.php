@@ -5,6 +5,7 @@ namespace Tests\Feature\Chatbot;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Modules\Auth\User;
+use Modules\Chatbot\Conversacion;
 use Modules\Productos\Producto;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
@@ -104,6 +105,72 @@ class ChatbotTest extends TestCase
         ])->assertOk();
 
         $this->assertDatabaseCount('observaciones', 0);
+    }
+
+    #[Test]
+    public function un_mensaje_sin_conversacion_crea_una_nueva_y_le_pone_titulo_del_primer_mensaje(): void
+    {
+        $usuario = User::factory()->create(['role' => User::ROLE_GERENTE]);
+        $token = $usuario->createToken('test')->plainTextToken;
+
+        Http::fake(['api.groq.com/*' => Http::response($this->respuestaConTexto('Hola, ¿en qué te ayudo?'))]);
+
+        $response = $this->withToken($token)->postJson('/api/chatbot/mensaje', [
+            'mensaje' => '¿Cuánto vendimos el mes pasado?',
+        ]);
+
+        $response->assertOk();
+        $conversacionId = $response->json('data.conversacion_id');
+
+        $this->assertDatabaseHas('conversaciones_chat', [
+            'id' => $conversacionId,
+            'user_id' => $usuario->id,
+            'titulo' => '¿Cuánto vendimos el mes pasado?',
+        ]);
+    }
+
+    #[Test]
+    public function un_mensaje_con_conversacion_id_sigue_la_misma_conversacion(): void
+    {
+        $usuario = User::factory()->create(['role' => User::ROLE_GERENTE]);
+        $token = $usuario->createToken('test')->plainTextToken;
+
+        $conversacion = Conversacion::create([
+            'user_id' => $usuario->id,
+            'titulo' => 'Conversación previa',
+            'historial' => [
+                ['role' => 'user', 'content' => 'hola'],
+                ['role' => 'assistant', 'content' => 'hola, ¿en qué te ayudo?'],
+            ],
+        ]);
+
+        Http::fake(['api.groq.com/*' => Http::response($this->respuestaConTexto('Claro, dime cuál producto.'))]);
+
+        $response = $this->withToken($token)->postJson('/api/chatbot/mensaje', [
+            'mensaje' => 'quiero ver el histórico de un producto',
+            'conversacion_id' => $conversacion->id,
+        ]);
+
+        $response->assertOk()->assertJsonPath('data.conversacion_id', $conversacion->id);
+
+        $this->assertDatabaseCount('conversaciones_chat', 1);
+        $conversacion->refresh();
+        $this->assertCount(4, $conversacion->historial);
+    }
+
+    #[Test]
+    public function no_puede_mandar_un_mensaje_a_la_conversacion_de_otro_usuario(): void
+    {
+        $usuario = User::factory()->create();
+        $otro = User::factory()->create();
+        $token = $usuario->createToken('test')->plainTextToken;
+
+        $conversacionDeOtro = Conversacion::create(['user_id' => $otro->id, 'titulo' => 'De otro', 'historial' => []]);
+
+        $this->withToken($token)->postJson('/api/chatbot/mensaje', [
+            'mensaje' => 'hola',
+            'conversacion_id' => $conversacionDeOtro->id,
+        ])->assertNotFound();
     }
 
     #[Test]

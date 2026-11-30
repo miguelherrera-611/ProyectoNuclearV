@@ -181,11 +181,21 @@ export const api = {
   },
 
   chatbot: {
-    // "historial" es el mismo array que entrega la respuesta anterior — el
-    // backend no guarda sesión de chat, cada mensaje manda toda la
-    // conversación de vuelta (igual de simple que el resto de esta API).
-    mensaje: (token, mensaje, historial) =>
-      request('/api/chatbot/mensaje', { method: 'POST', body: { mensaje, historial }, token }),
+    // "conversacion_id" es null en el primer mensaje (el backend crea una
+    // conversación nueva y devuelve su id); de ahí en adelante se manda ese
+    // id de vuelta y el backend carga/actualiza el historial guardado — ya
+    // no viaja el historial completo en cada mensaje.
+    mensaje: (token, mensaje, conversacionId) =>
+      request('/api/chatbot/mensaje', {
+        method: 'POST',
+        body: { mensaje, conversacion_id: conversacionId },
+        token,
+      }),
+    conversaciones: {
+      listar: (token) => request('/api/chatbot/conversaciones', { token }),
+      obtener: (token, id) => request(`/api/chatbot/conversaciones/${id}`, { token }),
+      eliminar: (token, id) => request(`/api/chatbot/conversaciones/${id}`, { method: 'DELETE', token }),
+    },
   },
 
   auditoria: {

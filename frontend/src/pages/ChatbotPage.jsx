@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { api } from '../api'
 import { useAuth } from '../auth/AuthContext'
-import { Aviso, BarraCarga, Boton, Entrada, Titulo } from '../components/ui'
+import ConfirmacionEliminar from '../components/ConfirmacionEliminar'
+import { Aviso, BarraCarga, Boton, Entrada, Selector, Tarjeta, Titulo } from '../components/ui'
+import { formatearFechaLarga } from '../format'
 
 // "historial" guarda el mismo array de mensajes que entiende Groq (formato
 // OpenAI: incluye turnos "tool" con el resultado de una función, que no se
@@ -18,6 +20,12 @@ function mensajesVisibles(historial) {
 
 export default function ChatbotPage() {
   const { token } = useAuth()
+
+  const [conversaciones, setConversaciones] = useState([])
+  const [conversacionId, setConversacionId] = useState(null)
+  const [cargandoConversacion, setCargandoConversacion] = useState(false)
+  const [conversacionAEliminar, setConversacionAEliminar] = useState(null)
+
   const [historial, setHistorial] = useState([])
   const [mensaje, setMensaje] = useState('')
   const [enviando, setEnviando] = useState(false)
@@ -26,9 +34,57 @@ export default function ChatbotPage() {
 
   const mensajes = mensajesVisibles(historial)
 
+  async function cargarConversaciones() {
+    try {
+      const data = await api.chatbot.conversaciones.listar(token)
+      setConversaciones(data)
+    } catch (err) {
+      setError(err.message)
+    }
+  }
+
+  useEffect(() => {
+    cargarConversaciones()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
   useEffect(() => {
     finalRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' })
   }, [mensajes.length, enviando])
+
+  function nuevaConversacion() {
+    setConversacionId(null)
+    setHistorial([])
+    setError('')
+  }
+
+  async function seleccionarConversacion(id) {
+    if (id === conversacionId) return
+    setError('')
+    setCargandoConversacion(true)
+    try {
+      const data = await api.chatbot.conversaciones.obtener(token, id)
+      setConversacionId(data.id)
+      setHistorial(data.historial)
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setCargandoConversacion(false)
+    }
+  }
+
+  async function confirmarEliminar() {
+    const id = conversacionAEliminar.id
+    setConversacionAEliminar(null)
+    setError('')
+    try {
+      await api.chatbot.conversaciones.eliminar(token, id)
+      setConversaciones((prev) => prev.filter((c) => c.id !== id))
+      if (id === conversacionId) nuevaConversacion()
+    } catch (err) {
+      setError(err.message)
+    }
+  }
 
   async function enviar(event) {
     event.preventDefault()
@@ -40,8 +96,13 @@ export default function ChatbotPage() {
     setMensaje('')
     setEnviando(true)
     try {
-      const data = await api.chatbot.mensaje(token, texto, historial)
+      const data = await api.chatbot.mensaje(token, texto, conversacionId)
       setHistorial(data.historial)
+      setConversacionId(data.conversacion_id)
+      // El título (del primer mensaje) y el orden (más reciente arriba)
+      // pueden haber cambiado — más simple volver a pedir la lista que
+      // mantenerla sincronizada a mano.
+      await cargarConversaciones()
     } catch (err) {
       setError(err.message)
       // Si falló, no se perdió lo que ya tenía escrito.
@@ -52,56 +113,142 @@ export default function ChatbotPage() {
   }
 
   return (
-    <div className="flex h-[70vh] min-h-[24rem] flex-col sm:h-[75vh]" data-tour="chatbot-caja">
+    <div className="flex flex-col gap-4">
       <Titulo subtitulo="Pregúntale por el histórico de un producto, o pídele que capture un dato por ti.">
         Asistente
       </Titulo>
 
-      <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-borde bg-tarjeta shadow-md">
-        <div className="flex-1 overflow-y-auto p-4 sm:p-6">
-          {mensajes.length === 0 && (
-            <p className="text-sm text-texto-sec">
-              Prueba algo como: <em>"¿cuánto vendimos del producto X en 2025?"</em> o{' '}
-              <em>"guarda 500 unidades en enero 2026 para el producto X"</em>.
-            </p>
-          )}
-
-          <ul className="flex flex-col gap-3">
-            {mensajes.map((m, i) => (
-              <li key={i} className={`flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}>
+      <div className="flex h-[70vh] min-h-[24rem] gap-4 sm:h-[75vh]">
+        {/* Escritorio: lista de conversaciones a un lado. */}
+        <Tarjeta className="hidden w-64 shrink-0 flex-col overflow-hidden md:flex">
+          <div className="flex items-center justify-between gap-2 border-b border-borde p-3">
+            <span className="font-display text-sm font-bold text-texto">Conversaciones</span>
+            <Boton variante="secundario" className="min-h-0 px-3 py-1.5 text-xs" onClick={nuevaConversacion}>
+              Nueva
+            </Boton>
+          </div>
+          <ul className="flex-1 overflow-y-auto">
+            {conversaciones.length === 0 && (
+              <li className="p-3 text-xs text-texto-sec">Todavía no hay conversaciones guardadas.</li>
+            )}
+            {conversaciones.map((c) => (
+              <li key={c.id} className="border-b border-borde last:border-b-0">
                 <div
-                  className={`max-w-[85%] whitespace-pre-wrap rounded-xl px-4 py-2.5 text-sm sm:max-w-[70%] ${
-                    m.role === 'user'
-                      ? 'bg-principal text-sobre-principal'
-                      : 'border border-borde bg-fondo text-texto'
-                  }`}
+                  className={`flex items-center gap-1 px-1 ${c.id === conversacionId ? 'bg-fondo' : ''}`}
                 >
-                  {m.texto}
+                  <button
+                    type="button"
+                    onClick={() => seleccionarConversacion(c.id)}
+                    className="min-w-0 flex-1 truncate px-2 py-2.5 text-left text-sm text-texto"
+                    title={c.titulo}
+                  >
+                    {c.titulo}
+                    <span className="block text-xs text-texto-sec">{formatearFechaLarga(new Date(c.updated_at))}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setConversacionAEliminar(c)}
+                    aria-label={`Eliminar conversación "${c.titulo}"`}
+                    className="shrink-0 px-2 py-2.5 text-texto-sec hover:text-error"
+                  >
+                    ✕
+                  </button>
                 </div>
               </li>
             ))}
           </ul>
+        </Tarjeta>
 
-          {enviando && <BarraCarga etiqueta="Pensando…" />}
-          <div ref={finalRef} />
+        <div className="flex min-w-0 flex-1 flex-col gap-3">
+          {/* Celular: selector en vez de la lista de al lado. */}
+          <div className="flex gap-2 md:hidden">
+            <Selector
+              value={conversacionId ?? ''}
+              onChange={(e) => (e.target.value ? seleccionarConversacion(Number(e.target.value)) : nuevaConversacion())}
+              className="flex-1"
+              aria-label="Conversación"
+            >
+              <option value="">Nueva conversación</option>
+              {conversaciones.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.titulo}
+                </option>
+              ))}
+            </Selector>
+            {conversacionId !== null && (
+              <Boton
+                variante="secundario"
+                onClick={() => setConversacionAEliminar(conversaciones.find((c) => c.id === conversacionId))}
+              >
+                Eliminar
+              </Boton>
+            )}
+          </div>
+
+          <div
+            data-tour="chatbot-caja"
+            className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-borde bg-tarjeta shadow-md"
+          >
+            <div className="flex-1 overflow-y-auto p-4 sm:p-6">
+              {cargandoConversacion && <BarraCarga etiqueta="Cargando conversación…" />}
+
+              {!cargandoConversacion && mensajes.length === 0 && (
+                <p className="text-sm text-texto-sec">
+                  Prueba algo como: <em>"¿cuánto vendimos del producto X en 2025?"</em> o{' '}
+                  <em>"guarda 500 unidades en enero 2026 para el producto X"</em>.
+                </p>
+              )}
+
+              {!cargandoConversacion && (
+                <ul className="flex flex-col gap-3">
+                  {mensajes.map((m, i) => (
+                    <li key={i} className={`flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}>
+                      <div
+                        className={`max-w-[85%] whitespace-pre-wrap rounded-xl px-4 py-2.5 text-sm sm:max-w-[70%] ${
+                          m.role === 'user'
+                            ? 'bg-principal text-sobre-principal'
+                            : 'border border-borde bg-fondo text-texto'
+                        }`}
+                      >
+                        {m.texto}
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
+
+              {enviando && <BarraCarga etiqueta="Pensando…" />}
+              <div ref={finalRef} />
+            </div>
+
+            {error && <Aviso className="mx-4 mb-3 sm:mx-6">{error}</Aviso>}
+
+            <form onSubmit={enviar} className="flex gap-3 border-t border-borde p-3 sm:p-4">
+              <Entrada
+                value={mensaje}
+                onChange={(e) => setMensaje(e.target.value)}
+                placeholder="Escribe tu mensaje…"
+                maxLength={2000}
+                disabled={enviando || cargandoConversacion}
+                className="flex-1"
+              />
+              <Boton type="submit" disabled={enviando || cargandoConversacion || !mensaje.trim()}>
+                Enviar
+              </Boton>
+            </form>
+          </div>
         </div>
-
-        {error && <Aviso className="mx-4 mb-3 sm:mx-6">{error}</Aviso>}
-
-        <form onSubmit={enviar} className="flex gap-3 border-t border-borde p-3 sm:p-4">
-          <Entrada
-            value={mensaje}
-            onChange={(e) => setMensaje(e.target.value)}
-            placeholder="Escribe tu mensaje…"
-            maxLength={2000}
-            disabled={enviando}
-            className="flex-1"
-          />
-          <Boton type="submit" disabled={enviando || !mensaje.trim()}>
-            Enviar
-          </Boton>
-        </form>
       </div>
+
+      {conversacionAEliminar && (
+        <ConfirmacionEliminar
+          titulo="¿Eliminar esta conversación?"
+          mensaje={`Se eliminará "${conversacionAEliminar.titulo}".`}
+          permanente
+          onConfirmar={confirmarEliminar}
+          onCancelar={() => setConversacionAEliminar(null)}
+        />
+      )}
     </div>
   )
 }
