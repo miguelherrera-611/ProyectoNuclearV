@@ -6,11 +6,11 @@ use Modules\Auth\User;
 use Modules\Productos\Producto;
 use Modules\Pronosticos\Observacion;
 
-// Las "funciones" que el modelo puede pedir que se ejecuten (function
-// calling de Gemini). El modelo nunca toca la base de datos directo: solo
-// pide "ejecuta guardar_observacion con estos argumentos", y este archivo
-// hace la validación y la escritura real — igual de estricto que si viniera
-// del formulario normal.
+// Las "funciones" que el modelo puede pedir que se ejecuten (tool use /
+// function calling, formato OpenAI que usa Groq). El modelo nunca toca la
+// base de datos directo: solo pide "ejecuta guardar_observacion con estos
+// argumentos", y este archivo hace la validación y la escritura real — igual
+// de estricto que si viniera del formulario normal.
 class Herramientas
 {
     public static function instruccionDeSistema(): string

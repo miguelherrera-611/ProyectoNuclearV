@@ -18,16 +18,21 @@ class ChatbotTest extends TestCase
         return User::factory()->create(['role' => $rol])->createToken('test')->plainTextToken;
     }
 
-    // Respuesta de Gemini que pide ejecutar una función — simula lo que
-    // devuelve generateContent cuando decide usar function calling, sin
-    // necesitar una GEMINI_API_KEY real para la prueba.
+    // Respuesta de Groq (formato OpenAI) que pide ejecutar una función —
+    // simula lo que devuelve chat/completions cuando decide usar tool use,
+    // sin necesitar una GROQ_API_KEY real para la prueba.
     private function respuestaConLlamada(string $nombre, array $args): array
     {
         return [
-            'candidates' => [[
-                'content' => [
-                    'role' => 'model',
-                    'parts' => [['functionCall' => ['name' => $nombre, 'args' => $args]]],
+            'choices' => [[
+                'message' => [
+                    'role' => 'assistant',
+                    'content' => null,
+                    'tool_calls' => [[
+                        'id' => 'call_1',
+                        'type' => 'function',
+                        'function' => ['name' => $nombre, 'arguments' => json_encode($args)],
+                    ]],
                 ],
             ]],
         ];
@@ -36,8 +41,8 @@ class ChatbotTest extends TestCase
     private function respuestaConTexto(string $texto): array
     {
         return [
-            'candidates' => [[
-                'content' => ['role' => 'model', 'parts' => [['text' => $texto]]],
+            'choices' => [[
+                'message' => ['role' => 'assistant', 'content' => $texto],
             ]],
         ];
     }
@@ -49,7 +54,7 @@ class ChatbotTest extends TestCase
         $producto = Producto::factory()->create(['codigo' => 'IMP-001', 'nombre' => 'Producto de prueba']);
 
         Http::fake([
-            'generativelanguage.googleapis.com/*' => Http::sequence()
+            'api.groq.com/*' => Http::sequence()
                 ->push($this->respuestaConLlamada('guardar_observacion', [
                     'producto' => 'IMP-001',
                     'periodo' => '2026-01',
@@ -85,7 +90,7 @@ class ChatbotTest extends TestCase
         Producto::factory()->create(['codigo' => 'IMP-002', 'nombre' => 'Otro producto']);
 
         Http::fake([
-            'generativelanguage.googleapis.com/*' => Http::sequence()
+            'api.groq.com/*' => Http::sequence()
                 ->push($this->respuestaConLlamada('guardar_observacion', [
                     'producto' => 'IMP-002',
                     'periodo' => '2026-02',

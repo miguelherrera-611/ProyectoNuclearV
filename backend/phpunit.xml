@@ -32,10 +32,10 @@
         <env name="DB_CONNECTION" value="sqlite"/>
         <env name="DB_DATABASE" value=":memory:"/>
         <env name="DB_URL" value=""/>
-        <!-- Valor de relleno: ChatbotTest nunca llama a Gemini de verdad
-             (Http::fake), pero GeminiClient exige la clave antes de intentar
+        <!-- Valor de relleno: ChatbotTest nunca llama a Groq de verdad
+             (Http::fake), pero GroqClient exige la clave antes de intentar
              la petición. -->
-        <env name="GEMINI_API_KEY" value="test-key"/>
+        <env name="GROQ_API_KEY" value="test-key"/>
         <env name="MAIL_MAILER" value="array"/>
         <env name="QUEUE_CONNECTION" value="sync"/>
         <env name="SESSION_DRIVER" value="array"/>

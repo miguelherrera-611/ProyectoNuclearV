@@ -3,20 +3,16 @@ import { api } from '../api'
 import { useAuth } from '../auth/AuthContext'
 import { Aviso, BarraCarga, Boton, Entrada, Titulo } from '../components/ui'
 
-// "historial" guarda el mismo array "contents" que entiende Gemini (incluye
-// turnos de function calling que no se muestran) — "mensajesVisibles" es
-// solo lo que de verdad escribió una persona o lo que el asistente
-// respondió en texto, para pintar la conversación.
+// "historial" guarda el mismo array de mensajes que entiende Groq (formato
+// OpenAI: incluye turnos "tool" con el resultado de una función, que no se
+// muestran) — "mensajesVisibles" es solo lo que de verdad escribió una
+// persona o lo que el asistente respondió en texto, para pintar la
+// conversación. Un turno del asistente que solo pide una función trae
+// content en null — por eso se filtra al final.
 function mensajesVisibles(historial) {
   return historial
-    .filter((turno) => turno.role === 'user' || turno.role === 'model')
-    .map((turno) => ({
-      role: turno.role,
-      texto: (turno.parts ?? [])
-        .map((p) => p.text)
-        .filter(Boolean)
-        .join('\n'),
-    }))
+    .filter((turno) => turno.role === 'user' || turno.role === 'assistant')
+    .map((turno) => ({ role: turno.role, texto: turno.content ?? '' }))
     .filter((m) => m.texto !== '')
 }
 

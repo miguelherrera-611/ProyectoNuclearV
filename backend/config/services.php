@@ -41,13 +41,13 @@ return [
         'sender_name' => env('BREVO_SENDER_NAME', env('APP_NAME', 'App')),
     ],
 
-    // El nombre exacto del modelo cambia con el tiempo (Google los retira o
-    // renombra) — si el chatbot empieza a fallar con "modelo no encontrado",
-    // lo primero es revisar el nombre que muestra Google AI Studio en ese
-    // momento y actualizar GEMINI_MODEL en el .env, no tocar código.
-    'gemini' => [
-        'api_key' => env('GEMINI_API_KEY'),
-        'model' => env('GEMINI_MODEL', 'gemini-2.5-flash'),
+    // El nombre exacto del modelo cambia con el tiempo (Groq agrega/retira
+    // modelos) — si el chatbot empieza a fallar con "modelo no encontrado",
+    // lo primero es revisar los modelos disponibles en console.groq.com y
+    // actualizar GROQ_MODEL en el .env, no tocar código.
+    'groq' => [
+        'api_key' => env('GROQ_API_KEY'),
+        'model' => env('GROQ_MODEL', 'openai/gpt-oss-120b'),
     ],
 
 ];
