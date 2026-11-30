@@ -64,9 +64,9 @@ export const PASOS = [
   {
     ruta: '/chatbot',
     selectores: ['[data-tour="chatbot-caja"]'],
-    titulo: 'Asistente con IA',
+    titulo: 'Agente de IA',
     descripcion:
-      'Pregúntale por el histórico de un producto o pídele en texto libre que guarde o corrija un dato ("guarda 500 unidades en enero 2026 para el producto X") — usa los mismos permisos y queda auditado igual que si lo capturaras desde el formulario normal.',
+      'Pregúntale por el histórico de un producto o pídele en texto libre que guarde o corrija un dato ("guarda 500 unidades en enero 2026 para el producto X") — usa los mismos permisos y queda auditado igual que si lo capturaras desde el formulario normal. Cada conversación se guarda sola con un título tomado de tu primer mensaje: puedes retomarla después o eliminarla desde la lista (barra lateral en escritorio, selector arriba del chat en celular).',
   },
   {
     ruta: '/pronostico',
