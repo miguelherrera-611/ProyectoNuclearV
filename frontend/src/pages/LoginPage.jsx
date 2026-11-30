@@ -48,7 +48,7 @@ export default function LoginPage({ onSubmitted, onForgotPassword, mensaje }) {
   return (
     <PantallaAcceso>
       <form onSubmit={handleSubmit} noValidate>
-        <h1 className="mb-8 font-display text-3xl font-bold sm:text-4xl">Iniciar sesión</h1>
+        <h1 className="mb-8 text-center font-display text-xl font-bold sm:text-2xl">Iniciar sesión</h1>
 
         {mensaje && <Aviso tipo="exito" className="mb-6">{mensaje}</Aviso>}
         {errors.form && <Aviso className="mb-6">{errors.form}</Aviso>}

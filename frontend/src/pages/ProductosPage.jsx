@@ -101,19 +101,27 @@ export default function ProductosPage() {
 
       {puedeCrear && (
         <Tarjeta data-tour="productos-crear" className="mb-6 p-4 sm:p-6">
-          <h2 className="mb-4 font-display text-lg font-bold">Nuevo producto</h2>
-          <form onSubmit={handleCrear} className="grid gap-4 sm:grid-cols-[minmax(0,12rem)_minmax(0,1fr)_auto] sm:items-end">
-            <Campo id="codigo" etiqueta="Código">
-              <Entrada id="codigo" maxLength={50} value={codigo} onChange={(e) => setCodigo(e.target.value)} />
-            </Campo>
-            <Campo id="nombre" etiqueta="Nombre">
-              <Entrada id="nombre" maxLength={150} value={nombre} onChange={(e) => setNombre(e.target.value)} />
-            </Campo>
-            <Boton type="submit" disabled={enviando} className="w-full sm:w-auto">
-              {enviando ? 'Agregando…' : 'Agregar producto'}
-            </Boton>
-          </form>
-          {errorForm && <Aviso className="mt-4">{errorForm}</Aviso>}
+          {/* Colapsado por defecto: los campos no aparecen hasta que se
+              pulsa el título — evita un formulario abierto estorbando
+              cuando lo que se quiere es solo ver el catálogo. */}
+          <details>
+            <summary className="cursor-pointer font-display text-lg font-bold">Nuevo producto</summary>
+            <form
+              onSubmit={handleCrear}
+              className="mt-4 grid gap-4 sm:grid-cols-[minmax(0,12rem)_minmax(0,1fr)_auto] sm:items-end"
+            >
+              <Campo id="codigo" etiqueta="Código">
+                <Entrada id="codigo" maxLength={50} value={codigo} onChange={(e) => setCodigo(e.target.value)} />
+              </Campo>
+              <Campo id="nombre" etiqueta="Nombre">
+                <Entrada id="nombre" maxLength={150} value={nombre} onChange={(e) => setNombre(e.target.value)} />
+              </Campo>
+              <Boton type="submit" disabled={enviando} className="w-full sm:w-auto">
+                {enviando ? 'Agregando…' : 'Agregar producto'}
+              </Boton>
+            </form>
+            {errorForm && <Aviso className="mt-4">{errorForm}</Aviso>}
+          </details>
         </Tarjeta>
       )}
 

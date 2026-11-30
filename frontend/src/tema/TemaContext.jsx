@@ -6,15 +6,16 @@ const CLAVE = 'jr-forecast-tema'
 
 // Preferencia de interfaz, no un dato de seguridad: por eso sí se recuerda
 // en localStorage (a diferencia del token). Puede fallar en modo privado,
-// así que todo acceso va en try/catch.
+// así que todo acceso va en try/catch. Por defecto arranca en claro (no en
+// la preferencia del sistema) — a partir de ahí, lo que el usuario elija.
 function temaInicial() {
   try {
     const guardado = localStorage.getItem(CLAVE)
     if (guardado === 'claro' || guardado === 'oscuro') return guardado
   } catch {
-    // sin almacenamiento disponible: se usa la preferencia del sistema
+    // sin almacenamiento disponible: se usa claro por defecto, igual
   }
-  return window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'oscuro' : 'claro'
+  return 'claro'
 }
 
 export function TemaProvider({ children }) {

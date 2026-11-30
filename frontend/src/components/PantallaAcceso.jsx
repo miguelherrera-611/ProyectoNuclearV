@@ -75,7 +75,11 @@ export function CampoAcceso({ id, etiqueta, error, type, ...props }) {
           type={esContrasena ? (mostrar ? 'text' : 'password') : type}
           aria-invalid={error ? 'true' : undefined}
           aria-describedby={error ? `${id}-error` : undefined}
-          className={`block min-h-11 w-full border-0 border-b border-texto bg-transparent px-0 py-2 text-base text-texto placeholder:text-texto-sec focus:border-cian focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-cian ${esContrasena ? 'pr-20' : ''}`}
+          // La línea solo se resalta en cian al enfocar en modo oscuro (ahí
+          // hace falta el contraste); en modo claro se queda en "texto"
+          // (oscura) siempre, sin importar el foco — a pedido explícito,
+          // que no se "ilumine" al escribir.
+          className={`block min-h-11 w-full border-0 border-b border-texto bg-transparent px-0 py-2 text-base text-texto placeholder:text-texto-sec focus:outline-none dark:focus:border-cian focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-cian ${esContrasena ? 'pr-20' : ''}`}
           {...props}
         />
         {esContrasena && (
