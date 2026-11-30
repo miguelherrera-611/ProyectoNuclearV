@@ -1,8 +1,11 @@
 import { useState } from 'react'
 
-// Fondo del inicio de sesión y la verificación 2FA (guía, sección 7): oscuro
-// e inmersivo, siempre en modo oscuro sin importar la preferencia del
-// usuario (la clase "dark" de este contenedor cambia los tokens).
+// Fondo del inicio de sesión y la verificación 2FA. La guía (sección 7)
+// pedía que esta pantalla fuera siempre oscura sin importar la preferencia
+// del usuario — a pedido explícito de Miguel se cambió: ahora usa "fondo"
+// (el mismo token que cambia con el tema en el resto de la app) en vez del
+// "noche" fijo, así que respeta lo último que el usuario haya elegido
+// (guardado en localStorage) en vez de forzar un modo.
 //
 // La guía pide además la foto de un mecanismo circular metálico; mientras el
 // cliente no la entregue, el símbolo de marca son los tres anillos cian
@@ -10,7 +13,7 @@ import { useState } from 'react'
 // completos, con margen alrededor.
 export default function PantallaAcceso({ children }) {
   return (
-    <div className="dark flex min-h-screen items-center justify-center bg-noche px-4 py-10 text-texto sm:px-6">
+    <div className="flex min-h-screen items-center justify-center bg-fondo px-4 py-10 text-texto sm:px-6">
       <div className="w-full max-w-md">
         <div className="mb-8 flex flex-col items-center text-center">
           <Anillos />
@@ -42,7 +45,7 @@ function Anillos() {
         y="100"
         textAnchor="middle"
         dominantBaseline="central"
-        fill="#ffffff"
+        style={{ fill: 'var(--texto)' }}
         fontFamily="Montserrat, sans-serif"
         fontWeight="700"
         fontSize="30"

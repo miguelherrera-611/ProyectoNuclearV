@@ -17,9 +17,17 @@ use Modules\Pronosticos\PronosticoController;
 // de estricto que si viniera del formulario normal.
 class Herramientas
 {
+    // El modelo no tiene reloj propio — si no se le dice la fecha/hora real
+    // acá, la inventa (o asume la de su entrenamiento). Zona horaria del
+    // cliente, no UTC (el default de la app, ver config/app.php), para que
+    // "hoy"/"ahora" coincida con lo que el usuario está viviendo.
+    private const ZONA_HORARIA = 'America/Bogota';
+
     public static function instruccionDeSistema(): string
     {
-        return <<<'TEXTO'
+        $ahora = now()->timezone(self::ZONA_HORARIA)->locale('es')->isoFormat('dddd D [de] MMMM [de] YYYY, h:mm A');
+
+        return "Hoy es {$ahora} (hora de Colombia) — usa esto si preguntan la fecha o la hora actual, nunca inventes ni asumas otra.\n\n".<<<'TEXTO'
             Eres el asistente de JR Forecast, un sistema de pronóstico de demanda para
             JR Mecanizados Industriales. Respondes siempre en español, de forma breve y
             directa.
